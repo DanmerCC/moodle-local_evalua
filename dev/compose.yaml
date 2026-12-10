@@ -1,0 +1,38 @@
+# Moodle 5.1.1 + PostgreSQL 17 en local, con este repositorio montado en public/local/evalua.
+# Uso: ver README.md (sección «Probar en local»).
+name: evalua-moodle-dev
+
+services:
+  moodle:
+    build: .
+    image: evalua-moodle-dev:5.1.1
+    ports:
+      - "${MOODLE_HTTP_PORT:-8085}:80"
+    environment:
+      MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8085}
+      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Define MOODLE_DB_PASSWORD en dev/.env}
+      MOODLE_ADMIN_PASSWORD: ${MOODLE_ADMIN_PASSWORD:?Define MOODLE_ADMIN_PASSWORD en dev/.env}
+    volumes:
+      - ..:/var/www/html/public/local/evalua:ro
+      - moodledata:/var/www/moodledata
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: ${MOODLE_DB_PASSWORD:?Define MOODLE_DB_PASSWORD en dev/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moodle -d moodle"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  moodledata:
+  pgdata:
